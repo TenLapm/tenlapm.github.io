@@ -42,7 +42,7 @@
 
   <script>
     // --- แก้ตรงนี้เป็น URL ที่ได้จากการ Deploy Apps Script ---
-    const WEBAPP_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbw-vJ3m4L6sBhfCY-nGTu6gVyxVg-YU9tBFiiEVuQEBP1jyBfd1mdGuMVChCkH168WM/exec";
 
     const form = document.getElementById('surveyForm');
     const msg = document.getElementById('msg');
