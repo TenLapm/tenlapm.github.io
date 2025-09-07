@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>แบบสอบถาม (ส่งไป Google Sheet)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width:700px; margin:30px auto; padding:0 16px; }
+    .question { margin-bottom:18px; padding:12px; border:1px solid #ddd; border-radius:6px; }
+    .btn { padding:10px 16px; cursor:pointer; border:none; border-radius:6px; background:#2d8cff; color:white; }
+    .thanks { margin-top:14px; color:green; font-weight:600; }
+    .error { color:crimson; font-weight:600; }
+  </style>
+</head>
+<body>
+  <h1>แบบสอบถาม (Custom page → Google Sheet)</h1>
+
+  <form id="surveyForm">
+    <div class="question">
+      <h3>1) เพศของคุณ (เลือก 1 ข้อ)</h3>
+      <label><input type="radio" name="q1" value="ชาย" required> ชาย</label><br>
+      <label><input type="radio" name="q1" value="หญิง"> หญิง</label><br>
+      <label><input type="radio" name="q1" value="ไม่ระบุ"> ไม่ระบุ</label>
+    </div>
+
+    <div class="question">
+      <h3>2) กิจกรรมที่ชอบ (เลือกได้หลายข้อ)</h3>
+      <label><input type="checkbox" name="q2" value="อ่านหนังสือ"> อ่านหนังสือ</label><br>
+      <label><input type="checkbox" name="q2" value="ออกกำลังกาย"> ออกกำลังกาย</label><br>
+      <label><input type="checkbox" name="q2" value="เล่นเกม"> เล่นเกม</label>
+    </div>
+
+    <div class="question">
+      <h3>3) ความคิดเห็นเพิ่มเติม</h3>
+      <textarea name="comment" rows="3" style="width:100%"></textarea>
+    </div>
+
+    <button class="btn" type="submit" id="submitBtn">ส่งคำตอบ</button>
+  </form>
+
+  <div id="msg"></div>
+
+  <script>
+    // --- แก้ตรงนี้เป็น URL ที่ได้จากการ Deploy Apps Script ---
+    const WEBAPP_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+
+    const form = document.getElementById('surveyForm');
+    const msg = document.getElementById('msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.innerHTML = '';
+
+      const fd = new FormData(form);
+      const q1 = fd.get('q1');
+      const q2 = fd.getAll('q2'); // array
+      const comment = fd.get('comment') || '';
+
+      const payload = { q1, q2, comment };
+
+      // หมายเหตุสำคัญเรื่อง CORS:
+      // - ถ้าคุณ deploy Apps Script แบบ "Anyone" ปกติ browser จะบล็อก CORS response
+      // - วิธีง่ายสุด: ส่งด้วย mode:"no-cors" (จะส่งได้แต่เราอ่าน response ไม่ได้)
+      // - ถ้าอยากอ่าน response (เช่น แสดง success/error จาก server) ต้องใช้วิธี serve หน้าเว็บในโดเมนเดียวกับ Apps Script (HtmlService) หรือใช้ proxy ที่รองรับ CORS
+      try {
+        // วิธีง่าย (works for submitting, แต่จะไม่สามารถอ่าน response ได้):
+        await fetch(WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors', // <-- ต้องใช้ถ้เจอ CORS error (จะไม่สามารถอ่าน response)
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        // เพราะเราใช้ no-cors เราไม่รู้ผลลัพธ์จาก server, แต่ถ้ไม่มี error network ให้ถือว่า "ส่งแล้ว"
+        msg.innerHTML = '<p class="thanks">ขอบคุณ — คำตอบถูกส่ง (หากต้องการยืนยัน ให้ตรวจใน Google Sheet)</p>';
+        form.reset();
+
+      } catch (err) {
+        // ถ้ามี error network จริงๆ ให้เก็บ fallback ใน localStorage
+        console.error(err);
+        const key = 'survey_local';
+        const arr = JSON.parse(localStorage.getItem(key) || '[]');
+        arr.push({ ...payload, ts: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(arr));
+        msg.innerHTML = '<p class="error">เกิดปัญหาในการส่ง — คำตอบถูกบันทึกไว้ในเบราว์เซอร์ (localStorage)</p>';
+        form.reset();
+      }
+    });
+  </script>
+</body>
+</html>
